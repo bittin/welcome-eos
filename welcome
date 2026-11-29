@@ -359,11 +359,15 @@ INSTALL() {
       --image="$ICO_CALAMARES"                       # $WELCOME_ICON_INSTALL_TAB
       --text="$text"
       --text-align=left
-
-      --field=" $(ltr ins_start)!$ICO_CALAMARES!$(ltr ins_starttip)":fbtn                   "eos-install-mode-run-calamares '$lang' '$install_mode'"
+  )
+  tabcontents+=(
+      --field=" $(ltr ins_start)!$ICO_CALAMARES!$(ltr ins_starttip)":fbtn  "eos-install-mode-run-calamares '$lang' '$install_mode'"
       # --field=" $(ltr install_community)!$ICO_INSTALL!$(ltr install_community_tip)":fbtn "eos-install-mode-run-calamares '$lang' community"
       # --field=" $(ltr ins_arm_start)!$ICO_INSTALL_ARM!$(ltr ins_arm_starttip)":fbtn    "arm-eos-welcome-installer"
   )
+  case "$XDG_CURRENT_DESKTOP" in
+      KDE) tabcontents+=(--field=" $(ltr ins_kbd_layout)!$ICO_KEYBOARD!$(ltr ins_kbd_layouttip)":fbtn  "kcmshell6 kcm_keyboard") ;;
+  esac
   [ "$has_a_connection" = "yes" ] && MirrorRankingButtons
 
   IsInstalled partitionmanager && tabcontents+=(--field=" $(ltr ins_pm) (partitionmanager)!$ICO_PARTITIONMANAGER!$(ltr ins_pmtip2)":fbtn 'partitionmanager')
@@ -417,7 +421,7 @@ GeneralInfo() {
       --field=" $(ltr general_info_ne)!$ICO_TIPS!$(ltr general_info_netip)":fbtn        "WelcomeBrowser $EOS_NEWS_PAGE"
       --field=" $(ltr general_info_fo)!$ICO_TIPS!$(ltr general_info_fotip)":fbtn        "WelcomeBrowser $EOS_FORUM_PAGE"
       --field=" $(ltr general_info_do)!$ICO_TIPS!$(ltr general_info_dotip)":fbtn        "WelcomeBrowser $EOS_DONATE_PAGE"
-      --field=" $(ltr general_info_ab)!$ICO_TIPS!$(ltr general_info_abtip)":fbtn        "WelcomeBrowser $EOS_WELCOME_PAGE"
+      # --field=" $(ltr general_info_ab)!$ICO_TIPS!$(ltr general_info_abtip)":fbtn        "WelcomeBrowser $EOS_WELCOME_PAGE"
   )
 
   [ "$handle" != "calculate" ] && "${tabcontents[@]}" >& /dev/null &
@@ -696,9 +700,6 @@ WelcomeInitialTab() {
     ##        or the first parameter in call to personal_commands_init()
     ##        in file ~/.config/welcome-own-cmds.conf.
 
-    if [ ! -r "$welcome_configurator" ] ; then
-        echo "EOS_WELCOME_ACTIVE_TAB_NUMBER=2  # default: 2 (=After Install)" > "$welcome_configurator"
-    fi
     # shellcheck disable=1090
     source "$welcome_configurator"
     [ -z "$EOS_WELCOME_ACTIVE_TAB_NUMBER" ] && export EOS_WELCOME_ACTIVE_TAB_NUMBER=2
@@ -1420,6 +1421,7 @@ AssignIconVariables() {
     export ICO_THEME=$(eos_icon_path apps preferences-desktop-theme)
     export ICO_ENABLE=$(eos_icon_path apps system-run)
     export ICO_OWN_COMMANDS=$(eos_icon_path apps applications-featured)
+    export ICO_KEYBOARD=$(eos_icon_path apps fcitx-kbd)
 
     export ICO_SAD=$ICO_EXIT
     #export ICO_ANGEL=face-angel
@@ -1584,6 +1586,16 @@ _MirrorlistCheck() {
     fi
 }
 
+FirstRunDelay() {
+    local -r welcome_first_run_file="$HOME/.config/welcome-first-run-done"
+    if [ -e "$welcome_first_run_file" ] ; then
+        return
+    else
+        touch "$welcome_first_run_file"
+        sleep 3
+    fi
+}
+
 StartHere() {
     AssignIconVariables
     _MirrorlistCheck
@@ -1741,17 +1753,26 @@ StartHere() {
     local -r WELCOME_CONFIG2="\$HOME/.config/EOS-greeter.conf"
     export welcome_configurator="$HOME/.config/welcome.conf"      # another welcome config... should combine these
 
-    if [ -r "$welcome_configurator" ] ; then
-        if grep -q "^local ConfVersion" "$welcome_configurator" || grep -q "^local MaxButtonNameLength" "$welcome_configurator" ; then
-            # this is an old config file, just delete the file
-            rm -f "$welcome_configurator"
+    if false ; then
+        if [ -r "$welcome_configurator" ] ; then
+            if grep -q "^local ConfVersion" "$welcome_configurator" || grep -q "^local MaxButtonNameLength" "$welcome_configurator" ; then
+                # this is an old config file, just delete the file
+                rm -f "$welcome_configurator"
+            fi
         fi
     fi
 
-    # shellcheck disable=1090
-    [ -r "$welcome_configurator" ] && source "$welcome_configurator"
+    if [ ! -e "$welcome_configurator" ] ; then
+        echo "# The number of the active tab when starting Welcome.
+EOS_WELCOME_ACTIVE_TAB_NUMBER=2  # default: 2 (=After Install)
 
-    [ "$EOS_WELCOME_ACTIVE_TAB_NUMBER" ] || EOS_WELCOME_ACTIVE_TAB_NUMBER=2
+# Number of seconds to delay Welcome at start.
+# Typical values: from 0 to 5
+# Default: 1
+EOS_WELCOME_START_DELAY=1" > "$welcome_configurator"
+    fi
+    # shellcheck disable=1090
+    source "$welcome_configurator"
 
     export EOS_WELCOME_ACTIVE_TAB_NUMBER
 
@@ -1759,6 +1780,9 @@ StartHere() {
     local start_delay=0
     local auto_started=no
     local _NOTEBOOK_TITLE="$PRETTY_PROGNAME v$PROG_VERSION"        # main window title
+
+    [ "$EOS_WELCOME_START_DELAY" ] && start_delay="$EOS_WELCOME_START_DELAY"
+    FirstRunDelay         # delay the first run
 
     case "$auto_started" in
         yes) ;;    # started by the autostart .desktop (?)

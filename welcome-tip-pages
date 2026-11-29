@@ -12,9 +12,9 @@ WELCOME_TIP_PAGES+=(
     "$(ltr after_install_bt)|$(ltr after_install_bttip)|'$BLUETOOTH_INFO_PAGE'"
 )
 
-if [ -x /usr/bin/firewalld ] ; then
+# if [ -x /usr/bin/firewalld ] ; then
     WELCOME_TIP_PAGES+=( "$(ltr after_install_fw)|$(ltr after_install_fwtip)|'$EOS_FIREWALLD_INFO_PAGE'" )
-fi
+# fi
 if [ "$(eos_GetArch)" != "armv7h" ] ; then
     WELCOME_TIP_PAGES+=("$(ltr after_install_nv)|$(ltr after_install_nvtip)|'$EOS_NVIDIA_INFO_PAGE'")
 fi
@@ -22,7 +22,7 @@ fi
 WELCOME_TIP_PAGES+=(
     "$(ltr after_install_ft)|$(ltr after_install_fttip)|'$EOS_INCLUDE_LOGS_PAGE'"                       # Forum tips
     "EndeavourOS $_and ARM|EndeavourOS $_and ARM $(ltr after_install_info)|'$ARM_MAIN_PAGE'"
-    "$(ltr arch_chroot)|$(ltr arch_chroot_tip)|'https://discovery.endeavouros.com/system-rescue/arch-chroot'"
+    "$(ltr arch_chroot)|$(ltr arch_chroot_tip)|'$ARCH_CHROOT_PAGE'"
 
     "$(ltr after_install_reisub)|$(ltr after_install_reisubtip)|'$REISUB_PAGE'"
     "$(ltr after_install_reisub2)|$(ltr after_install_reisubtip)|eos-reisub --enable|$ICO_CUSTOM"
